@@ -1,0 +1,9 @@
+project_id = "gp-8ede8f52-60be-4333-af3b-30f1359f8cb9"
+org_id = "6af0aee071e813dd2043f507"
+name = "my-agent"
+call_direction = "inbound"
+base_image = "python-sandbox:3.14"
+phone_number = "+14849682055"
+tier = "guava-seed"
+replicas = 1
+enable_healthcheck = true

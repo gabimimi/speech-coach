@@ -1,0 +1,14 @@
+# python
+.venv/
+__pycache__/
+*.pyc
+*.db
+# node
+node_modules/
+dist/
+# secrets & env
+.env
+.env.*
+# os / editor
+.DS_Store
+.vscode/
