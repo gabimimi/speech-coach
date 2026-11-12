@@ -1,7 +1,3 @@
-# my-agent
+# backend
 
-A Guava inbound agent.
-
-## Development
-
-Edit `main.py` to define your agent logic.
+See the top-level README for setup. Quick start: `cp .env.example .env`, fill it in, `uv sync`, `uv run main.py`.

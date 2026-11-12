@@ -12,3 +12,7 @@ dist/
 # os / editor
 .DS_Store
 .vscode/
+
+# keep the template
+!.env.example
+backend/logs/

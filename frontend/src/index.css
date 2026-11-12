@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* ---------- tokens: pop-art print --------------------------------------- */
+@theme {
+  --font-display: "Anton", Impact, "Arial Narrow Bold", sans-serif;
+  --font-sans: "Karla", "Helvetica Neue", Arial, sans-serif;
+
+  --color-cobalt: #1d4ed8;
+  --color-cobalt-deep: #1536a3;
+  --color-sky: #60a5fa;
+  --color-paper: #f8e7a1;
+  --color-paper-deep: #e9d27a;
+  --color-ink: #0b0b0b;
+  --color-pop: #ff3d8c;
+  --color-mint: #2ee6a8;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background-color: var(--color-cobalt);
+  /* Ben-Day dots: two offset dot grids read as a cheap print screen */
+  background-image:
+    radial-gradient(circle, var(--color-sky) 1.6px, transparent 1.9px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.18) 1.2px, transparent 1.5px);
+  background-size: 18px 18px, 18px 18px;
+  background-position: 0 0, 9px 9px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.display { font-family: var(--font-display); letter-spacing: 0.01em; line-height: 0.95; }
+
+/* ---------- print-y surfaces ------------------------------------------ */
+.note {
+  background: var(--color-paper);
+  border: 3px solid var(--color-ink);
+  box-shadow: 8px 8px 0 0 var(--color-ink);
+  border-radius: 6px;
+}
+.note-white { background: #fff; }
+.tilt-l { transform: rotate(-1.5deg); }
+.tilt-r { transform: rotate(1.2deg); }
+
+/* speech bubble: white, black outline, tail bottom-left by default */
+.bubble {
+  position: relative;
+  background: #fff;
+  border: 3px solid var(--color-ink);
+  border-radius: 28px;
+  box-shadow: 6px 6px 0 0 var(--color-ink);
+}
+.bubble::before, .bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -22px;
+  left: 44px;
+  border-style: solid;
+  border-width: 22px 18px 0 0;
+  border-color: var(--color-ink) transparent transparent transparent;
+}
+.bubble::after {
+  bottom: -15px;
+  left: 47px;
+  border-width: 17px 14px 0 0;
+  border-color: #fff transparent transparent transparent;
+}
+.bubble-right::before { left: auto; right: 44px; border-width: 22px 0 0 18px; border-color: var(--color-ink) transparent transparent transparent; }
+.bubble-right::after  { left: auto; right: 47px; border-width: 17px 0 0 14px; border-color: #fff transparent transparent transparent; }
+.bubble-paper { background: var(--color-paper); }
+.bubble-paper::after { border-top-color: var(--color-paper); }
+.bubble-notail::before, .bubble-notail::after { display: none; }
+
+/* on narrow screens the penguin sits above the bubble: point the tail up at it */
+@media (max-width: 639px) {
+  .bubble:not(.bubble-right)::before, .bubble:not(.bubble-right)::after {
+    bottom: auto; top: -22px; left: 50%; margin-left: -9px;
+    border-width: 0 18px 22px 0;
+    border-color: transparent transparent var(--color-ink) transparent;
+  }
+  .bubble:not(.bubble-right)::after {
+    top: -15px; margin-left: -7px;
+    border-width: 0 14px 17px 0;
+    border-color: transparent transparent #fff transparent;
+  }
+  .bubble-paper:not(.bubble-right)::after { border-bottom-color: var(--color-paper); }
+  .thought::before { left: 50%; top: -24px; bottom: auto; margin-left: -11px; }
+  .thought::after  { left: 50%; top: -42px; bottom: auto; margin-left: 2px; }
+}
+
+/* thought bubble: cloud outline with trailing dots */
+.thought {
+  position: relative;
+  background: #fff;
+  border: 3px solid var(--color-ink);
+  border-radius: 40px;
+  box-shadow: 6px 6px 0 0 var(--color-ink);
+}
+.thought::before, .thought::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  border: 3px solid var(--color-ink);
+  border-radius: 50%;
+}
+.thought::before { width: 22px; height: 22px; left: 36px; bottom: -22px; }
+.thought::after  { width: 12px; height: 12px; left: 22px; bottom: -38px; }
+
+/* chunky button: flat color, black outline, hard shadow, presses down */
+.btn {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  border: 3px solid var(--color-ink);
+  box-shadow: 6px 6px 0 0 var(--color-ink);
+  border-radius: 999px;
+  transition: transform 70ms ease, box-shadow 70ms ease;
+  color: var(--color-ink);
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 0 var(--color-ink); }
+.btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 0 var(--color-ink); }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.btn:disabled { opacity: 0.5; transform: none; box-shadow: 6px 6px 0 0 var(--color-ink); cursor: not-allowed; }
+
+/* comic "halftone" fill for emphasis blocks */
+.halftone-pink {
+  background-color: var(--color-pop);
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.22) 1.5px, transparent 1.8px);
+  background-size: 8px 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

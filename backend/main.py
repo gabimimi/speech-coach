@@ -1,111 +1,58 @@
-"""Example inbound Guava voice agent, scaffolded by `guava create`.
+"""Speech Coach backend entrypoint.
 
-Run `guava run` from your project directory to call in and talk to it. Edit the
-tasks and handlers below, then re-run to hear your changes.
+    uv run main.py            # WebRTC agent + HTTP API (what the web app uses)
+    uv run main.py --chat     # text-only terminal session, no audio, for testing the flow
+    uv run main.py --local    # talk to the agent with your laptop mic/speakers, no browser
+
+Env (see .env.example): GUAVA_API_KEY, GUAVA_WEBRTC_CODE, ANTHROPIC_API_KEY.
 """
 
+from __future__ import annotations
+
 import logging
-from pathlib import Path
+import sys
+import threading
+from datetime import timedelta
 
-import guava
 from guava import logging_utils
-from guava.events import BotSessionEnded
-from guava.helpers.rag import DocumentQA
 
-logger = logging.getLogger("guava.intro_agent")
+from coach import api, config, news
+from coach.agent import agent
 
-CURRENT_DIR = Path(__file__).resolve().parent
-
-try:
-    with open(CURRENT_DIR / "guava-docs.md", "r") as f:
-        document_qa = DocumentQA(documents=f.read(), namespace="guava-cli-intro")
-
-except Exception as exc:
-    document_qa = None
-    logger.warning("Could not load Guava docs for RAG: %s", exc)
-
-agent = guava.Agent(
-    purpose=(
-        "You are an example voice agent shipped with the Guava CLI to show "
-        "the user they've successfully launched a working agent. Answer their "
-        "questions about the Guava platform, SDK, and CLI from your connected "
-        "knowledge base."
-    ),
-)
+logger = logging.getLogger("coach.main")
 
 
-@agent.on_call_start
-def on_call_start(call: guava.Call):
-    logger.info("Call started (session: %s)", call.id)
-    call.set_task(
-        "intro",
-        objective=(
-            "Walk the caller through a short introduction, then shift to "
-            "answering their questions about Guava from your knowledge base. "
-            "Complete the task once they have no more questions."
-        ),
-        checklist=[
-            guava.Say(
-                "Hi! I'm a Guava voice agent, and you just launched me "
-                "using the Guava CLI. I can answer your questions about "
-                "using Guava."
-            ),
-            guava.Field(
-                key="user_name",
-                field_type="text",
-                description="Transition with 'But first,' then ask the caller for their name so you can address them personally.",
-                required=False,
-            ),
-            "Answer any questions the caller has about Guava.",
-            "Once the caller has no more questions, welcome them to Guava. "
-            "Point them to the Guava docs and examples library as resources "
-            "for building their own agent. Express that the team would love "
-            'to "hear what you build." Close warmly.',
-        ],
-    )
+def main(argv: list[str]) -> None:
+    logging_utils.configure_logging()
 
+    if "--chat" in argv:
+        logger.info("Starting text chat session (type to talk, Ctrl-C to quit)")
+        agent.chat()
+        return
 
-@agent.on_question
-def on_question(call: guava.Call, question: str) -> str:
-    logger.info("Question received: %s", question)
-    if document_qa is not None:
-        answer = document_qa.ask(question)
-    else:
-        answer = (
-            "Unfortunately, I'm not able to answer that question right now, "
-            "because my knowledge base didn't load. To fix that, I recommend "
-            "verifying your network connection, then relaunching me."
+    if "--local" in argv:
+        logger.info("Starting local audio session")
+        agent.call_local()
+        return
+
+    code = config.GUAVA_WEBRTC_CODE
+    if not code:
+        # Convenience for first runs: mint a temporary code so the frontend can connect.
+        code = agent._client.create_webrtc_agent(ttl=timedelta(hours=12))
+        logger.warning(
+            "GUAVA_WEBRTC_CODE not set; created a temporary code %s (valid 12h). "
+            "Run `guava webrtc create-code` and put it in .env for a permanent one.", code
         )
-    logger.info("Answering...")
-    return answer
+    api.set_webrtc_code(code)
+    api.start_in_background()
 
+    # Today's news prompts, generated once and cached, so the first caller doesn't wait on it.
+    threading.Thread(target=news.warm_cache, name="news-warm", daemon=True).start()
 
-@agent.on_task_complete("intro")
-def on_intro_complete(call: guava.Call):
-    user_name = call.get_field("user_name")
-    if user_name:
-        logger.info("Intro task complete. Caller name: %s", user_name)
-    else:
-        logger.info("Intro task complete.")
-    call.hangup()
-
-
-@agent.on_session_end
-def on_session_end(call: guava.Call, event: BotSessionEnded):
-    logger.info("Session ended (session: %s)", call.id)
+    logger.info("Agent listening on WebRTC code %s", code)
+    logger.info("Open the web app, it will fetch the code from http://127.0.0.1:%d/api/config", config.API_PORT)
+    agent.listen_webrtc(code)  # blocks
 
 
 if __name__ == "__main__":
-    logging_utils.configure_logging()
-
-    # Run this to attach your agent to a phone number. Call your agent's number to talk to it.
-    agent.listen_phone("+14849682055")
-
-    # Run this to talk to your agent using your local audio device.
-    # agent.call_local()
-
-    # Run this to receive a WebRTC link where you can talk to your agent in the browser.
-    # agent.listen_webrtc()
-
-    # Run this to test your agent in a text-based chat session in the terminal (no audio required).
-    # agent.chat()
+    main(sys.argv[1:])
